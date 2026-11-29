@@ -157,7 +157,7 @@ export default function PricingPage() {
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-800/80">
                   <span className="text-slate-400">Resolution</span>
-                  <span className="font-semibold text-white font-mono">4K / 5K / 8K UHD</span>
+                  <span className="font-semibold text-white font-mono">4K Ultra HD & Original</span>
                 </div>
                 <div className="flex justify-between py-1 border-b border-slate-800/80">
                   <span className="text-slate-400">Archival & Codecs</span>
@@ -168,8 +168,8 @@ export default function PricingPage() {
                   <span className="font-semibold text-white font-mono">Unlimited</span>
                 </div>
                 <div className="flex justify-between py-1">
-                  <span className="text-slate-400">Power Workflows</span>
-                  <span className="font-semibold text-emerald-400 font-mono">Watch Folders & Multi-Output</span>
+                  <span className="text-slate-400">Desktop Workstation</span>
+                  <span className="font-semibold text-emerald-400 font-mono">Windows & macOS Included</span>
                 </div>
               </div>
             </div>

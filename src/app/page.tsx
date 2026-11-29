@@ -161,16 +161,15 @@ export default function HomePage() {
       </nav>
 
       {/* Hero Section */}
-      <section className="px-6 pt-20 pb-16 max-w-5xl mx-auto text-center">
+      <section className="px-6 pt-20 pb-16 max-w-6xl mx-auto text-center">
         <div className="inline-flex items-center gap-2 bg-white border border-slate-200 text-slate-700 text-xs font-semibold px-3.5 py-1.5 rounded-md mb-8">
           <span className="w-2 h-2 rounded-full bg-emerald-500" />
           Offline Architecture: Zero Cloud Uploads, 100% Local Hardware Processing
         </div>
 
-        <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold text-slate-950 tracking-tight leading-[1.08] mb-6">
-          Convert media at GPU speed.
-          <br />
-          <span className="text-[#0B6FFB]">Privately on your machine.</span>
+        <h1 className="text-3xl sm:text-5xl md:text-6xl font-extrabold text-slate-950 tracking-tight leading-[1.1] mb-6">
+          <span className="block md:whitespace-nowrap">Convert media at GPU speed.</span>
+          <span className="block text-[#0B6FFB] md:whitespace-nowrap">Privately on your machine.</span>
         </h1>
 
         <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10">
