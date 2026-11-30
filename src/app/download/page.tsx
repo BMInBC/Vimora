@@ -62,7 +62,7 @@ export default function DownloadPage() {
             Download Vimora Desktop
           </h1>
           <p className="text-slate-600 text-base md:text-lg">
-            Harness full local hardware power. Native private conversion with NVIDIA NVENC, AMD AMF, Intel QSV, and Apple VideoToolbox hardware acceleration.
+            Convert, compress, and resize your videos and audio right on your PC. Fast, 100% private, and watermark-free—with zero file uploads or cloud limits.
           </p>
 
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4 flex-wrap">

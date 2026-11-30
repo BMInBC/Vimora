@@ -173,9 +173,7 @@ export default function HomePage() {
         </h1>
 
         <p className="text-slate-600 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed mb-10">
-          Vimora is a desktop-class media transcoder for video editors, agencies, and creators.
-          Bulk-convert video and audio locally using hardware encoders without file uploads,
-          cloud limits, or data exposure.
+          Convert, compress, and resize your videos and audio right on your PC. Fast, 100% private, and watermark-free—with zero file uploads or cloud limits.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-10">
