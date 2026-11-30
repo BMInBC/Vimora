@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
     Build a Microsoft Store-ready MSIX for Vimora.
 
@@ -84,15 +84,41 @@ if (-not $SkipBuild) {
 
 # ── Locate Vimora.exe ──────────────────────────────────────────────────────────
 Write-Step "Locating compiled Vimora.exe"
-$exeSearch = @(
-    "src-tauri\target\release\Vimora.exe",
-    "src-tauri\target\x86_64-pc-windows-msvc\release\Vimora.exe"
-)
+
 $exePath = $null
-foreach ($p in $exeSearch) {
-    if (Test-Path $p) { $exePath = (Resolve-Path $p).Path; break }
+
+# 1. Check known fixed paths first (fastest)
+$knownPaths = @(
+    "src-tauri\target\release\Vimora.exe",
+    "src-tauri\target\x86_64-pc-windows-msvc\release\Vimora.exe",
+    "src-tauri\target\release\vimora.exe",
+    "src-tauri\target\x86_64-pc-windows-msvc\release\vimora.exe"
+)
+foreach ($p in $knownPaths) {
+    $full = Join-Path $repoRoot $p
+    if (Test-Path $full) { $exePath = (Resolve-Path $full).Path; break }
 }
-if (-not $exePath) { throw "Vimora.exe not found. Run without -SkipBuild, or run `tauri build` first." }
+
+# 2. Broad recursive fallback — covers any target triple Tauri chose
+if (-not $exePath) {
+    Write-Warn "Not found in known paths — scanning src-tauri\target recursively..."
+    $targetRoot = Join-Path $repoRoot "src-tauri\target"
+    if (Test-Path $targetRoot) {
+        $found = Get-ChildItem -Path $targetRoot -Filter "Vimora.exe" -Recurse -ErrorAction SilentlyContinue |
+                 Where-Object { $_.FullName -notmatch '\\deps\\|\\incremental\\|\\build\\|\.cargo' } |
+                 Sort-Object LastWriteTime -Descending |
+                 Select-Object -First 1
+        if ($found) { $exePath = $found.FullName }
+    }
+}
+
+if (-not $exePath) {
+    # Dump what IS in target\ to help diagnose future failures
+    Write-Warn "Contents of src-tauri\target (top 2 levels):"
+    Get-ChildItem (Join-Path $repoRoot "src-tauri\target") -Depth 2 -ErrorAction SilentlyContinue |
+        Select-Object FullName | ForEach-Object { Write-Warn $_.FullName }
+    throw "Vimora.exe not found. Run without -SkipBuild, or run ``tauri build`` first."
+}
 Write-Ok "Found: $exePath"
 
 $releaseDir = Split-Path $exePath -Parent
