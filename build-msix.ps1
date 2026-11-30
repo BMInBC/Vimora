@@ -82,21 +82,32 @@ if (-not $SkipBuild) {
     Write-Warn "Step 1 skipped (-SkipBuild). Using existing Vimora.exe."
 }
 
-# ── Locate Vimora.exe ──────────────────────────────────────────────────────────
-Write-Step "Locating compiled Vimora.exe"
+# ── Locate the compiled executable ─────────────────────────────────────────────
+Write-Step "Locating compiled Vimora executable"
 
 $exePath = $null
 
-# 1. Check known fixed paths first (fastest)
-$knownPaths = @(
-    "src-tauri\target\release\Vimora.exe",
-    "src-tauri\target\x86_64-pc-windows-msvc\release\Vimora.exe",
-    "src-tauri\target\release\vimora.exe",
-    "src-tauri\target\x86_64-pc-windows-msvc\release\vimora.exe"
+# Tauri names the binary after the Cargo [package] name ("vimora-desktop"),
+# but tauri.conf.json productName ("Vimora") is used for the bundled .exe.
+# We search for both — whichever exists wins.
+$exeNames = @("Vimora.exe", "vimora.exe", "vimora-desktop.exe", "Vimora-desktop.exe")
+
+$releaseDirs = @(
+    "src-tauri\target\release",
+    "src-tauri\target\x86_64-pc-windows-msvc\release"
 )
-foreach ($p in $knownPaths) {
-    $full = Join-Path $repoRoot $p
-    if (Test-Path $full) { $exePath = (Resolve-Path $full).Path; break }
+
+# 1. Check known fixed paths (fastest)
+foreach ($dir in $releaseDirs) {
+    foreach ($name in $exeNames) {
+        $full = Join-Path $repoRoot "$dir\$name"
+        if (Test-Path $full) {
+            $exePath = (Resolve-Path $full).Path
+            Write-Ok "Found at known path: $exePath"
+            break
+        }
+    }
+    if ($exePath) { break }
 }
 
 # 2. Broad recursive fallback — covers any target triple Tauri chose
@@ -104,20 +115,27 @@ if (-not $exePath) {
     Write-Warn "Not found in known paths — scanning src-tauri\target recursively..."
     $targetRoot = Join-Path $repoRoot "src-tauri\target"
     if (Test-Path $targetRoot) {
-        $found = Get-ChildItem -Path $targetRoot -Filter "Vimora.exe" -Recurse -ErrorAction SilentlyContinue |
-                 Where-Object { $_.FullName -notmatch '\\deps\\|\\incremental\\|\\build\\|\.cargo' } |
-                 Sort-Object LastWriteTime -Descending |
-                 Select-Object -First 1
-        if ($found) { $exePath = $found.FullName }
+        foreach ($name in $exeNames) {
+            $found = Get-ChildItem -Path $targetRoot -Filter $name -Recurse -ErrorAction SilentlyContinue |
+                     Where-Object { $_.FullName -notmatch '\\deps\\|\\incremental\\|\\build\\|\.cargo' } |
+                     Sort-Object LastWriteTime -Descending |
+                     Select-Object -First 1
+            if ($found) { $exePath = $found.FullName; Write-Ok "Found via scan: $exePath"; break }
+        }
     }
 }
 
 if (-not $exePath) {
-    # Dump what IS in target\ to help diagnose future failures
-    Write-Warn "Contents of src-tauri\target (top 2 levels):"
-    Get-ChildItem (Join-Path $repoRoot "src-tauri\target") -Depth 2 -ErrorAction SilentlyContinue |
-        Select-Object FullName | ForEach-Object { Write-Warn $_.FullName }
-    throw "Vimora.exe not found. Run without -SkipBuild, or run ``tauri build`` first."
+    Write-Warn "=== Dump of src-tauri\target (depth 3) for diagnosis ==="
+    Get-ChildItem (Join-Path $repoRoot "src-tauri\target") -Depth 3 -ErrorAction SilentlyContinue |
+        Select-Object FullName | ForEach-Object { Write-Warn "  $($_.FullName)" }
+    throw "No Vimora executable found. Run without -SkipBuild, or run ``tauri build`` first."
+}
+
+# Always expose it as "Vimora.exe" for the MSIX staging step below
+$resolvedExeName = Split-Path $exePath -Leaf
+if ($resolvedExeName -ne "Vimora.exe") {
+    Write-Warn "Binary is named '$resolvedExeName' — will be copied as 'Vimora.exe' in the MSIX package"
 }
 Write-Ok "Found: $exePath"
 
@@ -132,9 +150,12 @@ New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
 # Copy everything Tauri placed next to the .exe (WebView2 bootstrapper, etc.)
 Copy-Item "$releaseDir\*" $stageDir -Recurse -Force -ErrorAction SilentlyContinue
 
-# Ensure Vimora.exe is present (it always should be, but be safe)
-if (-not (Test-Path (Join-Path $stageDir "Vimora.exe"))) {
-    Copy-Item $exePath (Join-Path $stageDir "Vimora.exe") -Force
+# Always ensure the main exe is present and named exactly "Vimora.exe"
+# (the binary may be called vimora-desktop.exe depending on Cargo package name)
+$stagedExe = Join-Path $stageDir "Vimora.exe"
+if (-not (Test-Path $stagedExe)) {
+    Copy-Item $exePath $stagedExe -Force
+    Write-Ok "Copied $(Split-Path $exePath -Leaf) → Vimora.exe"
 }
 Write-Ok "Binaries staged to: $stageDir"
 
