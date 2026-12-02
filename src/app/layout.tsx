@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/firebase/authContext";
 import AppShell from "@/components/AppShell";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "Vimora - Private GPU-Accelerated Bulk Media Converter",
   description:
     "Convert, compress, and normalize video and audio files locally on your device using GPU hardware acceleration. No uploads. 100% private. Blazingly fast.",

@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: "Capabilities", href: "#capabilities" },
   { label: "Architecture", href: "#architecture" },
   { label: "Pricing", href: "#pricing" },
+  { label: "Blog", href: "/blog" },
   { label: "Terms", href: "/terms" },
   { label: "Privacy", href: "/privacy" },
 ];
@@ -515,6 +516,9 @@ export default function HomePage() {
             </Link>
             <Link href="/pricing" className="hover:text-slate-950 transition-colors">
               Pricing
+            </Link>
+            <Link href="/blog" className="hover:text-slate-950 transition-colors">
+              Blog
             </Link>
             <Link href="/terms" className="hover:text-slate-950 transition-colors">
               Terms of Service
