@@ -4,10 +4,11 @@ import Link from "next/link";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/firebase/authContext";
 import { Logo } from "@/components/Logo";
+import { BLOG_POSTS } from "@/lib/blog/posts";
 import {
   Zap, ChevronRight, Shield, Cpu, Download, Film,
   Sliders, Lock, Globe, HardDrive, Check,
-  ArrowRight, FileVideo, Layers, Play
+  ArrowRight, FileVideo, Layers, Play, Calendar, Clock
 } from "lucide-react";
 
 const NAV_LINKS = [
@@ -488,6 +489,71 @@ export default function HomePage() {
                   {plan.cta}
                 </Link>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Blog & Guides Section */}
+      <section id="blog" className="py-20 px-6 bg-white border-t border-slate-200">
+        <div className="max-w-5xl mx-auto">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-wider text-[#0B6FFB] mb-2">
+                Guides &amp; Resources
+              </p>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-950 tracking-tight">
+                From the Vimora Blog
+              </h2>
+            </div>
+            <Link
+              href="/blog"
+              className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B6FFB] hover:text-[#0958cc] transition-colors"
+            >
+              View all posts <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6">
+            {BLOG_POSTS.map((post) => (
+              <article
+                key={post.slug}
+                className="bg-[#FAF9F6] border border-slate-200 rounded-xl p-6 sm:p-8 hover:border-slate-300 transition-colors"
+              >
+                <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 mb-3">
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded bg-white border border-slate-200 text-slate-700 font-semibold">
+                    {post.category}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Calendar className="w-3.5 h-3.5" />
+                    {post.date}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock className="w-3.5 h-3.5" />
+                    {post.readingTime}
+                  </span>
+                </div>
+
+                <h3 className="text-xl sm:text-2xl font-bold text-slate-950 mb-2">
+                  <Link
+                    href={`/blog/${post.slug}`}
+                    className="hover:text-[#0B6FFB] transition-colors"
+                  >
+                    {post.title}
+                  </Link>
+                </h3>
+
+                <p className="text-sm text-slate-600 leading-relaxed mb-5 max-w-3xl">
+                  {post.description}
+                </p>
+
+                <Link
+                  href={`/blog/${post.slug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B6FFB] hover:text-[#0958cc] transition-colors"
+                >
+                  Read article <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </article>
             ))}
           </div>
         </div>

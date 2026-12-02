@@ -23,11 +23,16 @@ export const metadata: Metadata = {
     description:
       "Convert media at GPU speed, privately. No uploads. Built for content creators and video teams.",
     type: "website",
+    siteName: "Vimora",
     images: [{ url: "/logo.png", width: 766, height: 667, alt: "Vimora" }],
   },
   icons: {
-    icon: "/favicon-32x32.png",
-    apple: "/logo-icon.png",
+    icon: [
+      { url: "/app-icon.png", sizes: "1024x1024", type: "image/png" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    shortcut: "/app-icon.png",
+    apple: "/app-icon.png",
   },
 };
 
@@ -36,9 +41,21 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  const websiteJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    name: "Vimora",
+    alternateName: "Vimora Video & Audio Converter",
+    url: SITE_URL,
+  };
+
   return (
     <html lang="en">
       <head>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        />
         {/* Google Fonts */}
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
