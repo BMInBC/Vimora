@@ -95,6 +95,7 @@ import {
   Search,
   HardDrive,
   RefreshCw,
+  Menu,
   X,
   FileCheck,
   RotateCcw,
@@ -126,6 +127,7 @@ export default function ConverterPage() {
   const [isConvertingAll, setIsConvertingAll] = useState(false);
   const [outputDir, setOutputDir] = useState<string>('');
   const [dragActive, setDragActive] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [expandedJobId, setExpandedJobId] = useState<string | null>(null);
   const [framingMode, setFramingMode] = useState<AspectRatioMode>('crop_fill');
@@ -1480,21 +1482,21 @@ export default function ConverterPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 font-sans pb-16">
       {/* Top Bar */}
-      <header className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
+      <header className="bg-white/90 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-3 sm:gap-6 h-full min-w-0">
+          <div className="flex items-center gap-4 sm:gap-6 h-full min-w-0">
             {!loading && !user && (
               <Link href="/" className="flex items-center gap-2 group shrink-0">
                 <Logo size={28} priority />
               </Link>
             )}
 
-            {/* Navigation Tabs */}
-            <div className="flex items-center gap-3 sm:gap-6 h-full">
+            {/* Desktop Navigation Tabs (hidden on mobile; moved into hamburger menu) */}
+            <div className="hidden sm:flex items-center gap-6 h-full">
               <button
                 type="button"
                 onClick={() => setActiveTab('workspace')}
-                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
+                className={`flex items-center gap-2 h-full border-b-2 px-1 text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
                   activeTab === 'workspace'
                     ? 'border-[#0B6FFB] text-[#0B6FFB]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
@@ -1512,15 +1514,14 @@ export default function ConverterPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
+                className={`flex items-center gap-2 h-full border-b-2 px-1 text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
                   activeTab === 'history'
                     ? 'border-[#0B6FFB] text-[#0B6FFB]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
                 <History className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'history' ? 'text-[#0B6FFB]' : 'text-slate-400'}`} />
-                <span className="sm:hidden">History</span>
-                <span className="hidden sm:inline">Conversion History</span>
+                <span>Conversion History</span>
                 {history.length > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
                     {history.length}
@@ -1530,7 +1531,8 @@ export default function ConverterPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+          {/* Desktop Right Actions */}
+          <div className="hidden sm:flex items-center gap-4 shrink-0">
             {user ? (
               <Link
                 href="/dashboard"
@@ -1542,26 +1544,108 @@ export default function ConverterPage() {
               <>
                 <Link
                   href="/presets"
-                  className="hidden sm:inline text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
                 >
                   Presets
                 </Link>
                 <Link
                   href="/settings"
-                  className="hidden sm:inline text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+                  className="text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
                 >
                   Settings
                 </Link>
                 <Link
                   href="/login"
-                  className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                  className="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
                 >
                   Sign In
                 </Link>
               </>
             ) : null}
           </div>
+
+          {/* Mobile Hamburger Button (right side) */}
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen((prev) => !prev)}
+            className="sm:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+            aria-label={mobileNavOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={mobileNavOpen}
+          >
+            {mobileNavOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
         </div>
+
+        {/* Mobile Dropdown Menu: Converter, History, Sign In */}
+        {mobileNavOpen && (
+          <div className="sm:hidden bg-white border-t border-slate-200 px-4 py-3 space-y-1.5 shadow-sm">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('workspace');
+                setMobileNavOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-bold transition-colors ${
+                activeTab === 'workspace'
+                  ? 'bg-[#0B6FFB]/10 text-[#0B6FFB]'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <Sliders className="w-4 h-4" />
+                Converter
+              </span>
+              {jobs.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-[#0B6FFB] text-white text-xs font-bold">
+                  {jobs.length}
+                </span>
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('history');
+                setMobileNavOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-bold transition-colors ${
+                activeTab === 'history'
+                  ? 'bg-[#0B6FFB]/10 text-[#0B6FFB]'
+                  : 'text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <span className="flex items-center gap-2.5">
+                <History className="w-4 h-4" />
+                History
+              </span>
+              {history.length > 0 && (
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">
+                  {history.length}
+                </span>
+              )}
+            </button>
+
+            <div className="pt-2 border-t border-slate-100">
+              {user ? (
+                <Link
+                  href="/dashboard"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="block w-full text-center px-3 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors"
+                >
+                  Dashboard
+                </Link>
+              ) : !loading ? (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="block w-full text-center px-3 py-2.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold transition-colors"
+                >
+                  Sign In
+                </Link>
+              ) : null}
+            </div>
+          </div>
+        )}
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-6">
