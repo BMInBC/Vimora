@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/lib/firebase/authContext";
+import { trackVisitorEvent } from "@/lib/analytics/visitorTracker";
 import Sidebar from "@/components/Sidebar";
 
 interface AppShellProps {
@@ -13,6 +14,20 @@ export default function AppShell({ children }: AppShellProps) {
   const pathname = usePathname();
   const { user } = useAuth();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const lastTrackedPathRef = useRef<string | null>(null);
+
+  // Track page visits (guests & signed-in users) for Admin-only activity tab
+  useEffect(() => {
+    if (!pathname || pathname.startsWith("/admin")) return;
+    const key = `${pathname}:${user?.email || "guest"}`;
+    if (lastTrackedPathRef.current === key) return;
+    lastTrackedPathRef.current = key;
+    trackVisitorEvent({
+      eventType: "page_visit",
+      path: pathname,
+      email: user?.email || null,
+    });
+  }, [pathname, user?.email]);
 
   // Restore user's collapse preference
   useEffect(() => {

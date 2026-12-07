@@ -49,6 +49,7 @@ export default function PrivacyPage() {
                 <li><strong>Account Credentials:</strong> Email address and authentication tokens via Google Firebase Authentication.</li>
                 <li><strong>Payment Metadata:</strong> Transaction reference IDs and customer codes via Paystack. We never store credit card numbers.</li>
                 <li><strong>Local Settings:</strong> Conversion preferences and presets saved locally in your browser storage or local desktop configuration file.</li>
+                <li><strong>Privacy-Safe Usage Analytics:</strong> Anonymous visitor session ID, device/browser type, approximate city/country region (from standard network headers), referral campaign tags, and conversion format/preset summaries (e.g., MOV to MP4). We never log your filenames or media contents.</li>
               </ul>
             </section>
 

@@ -1,29 +1,71 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/firebase/authContext";
 import { ADMIN_EMAIL } from "@/lib/firebase/config";
-import { UserProfile } from "@/lib/types";
+import { LocalHistoryRecord, UserProfile } from "@/lib/types";
+import {
+  collectAllLocalHistoryRecords,
+  computeAdminMarketingMetrics,
+} from "@/lib/analytics/adminMetrics";
+import type { VisitorActivityEvent } from "@/lib/analytics/activityStore";
 import { Logo } from "@/components/Logo";
 import {
-  ShieldAlert, Activity, Search, RefreshCw, ArrowLeft, CheckCircle
+  ShieldAlert,
+  Activity,
+  Search,
+  RefreshCw,
+  ArrowLeft,
+  CheckCircle,
+  TrendingUp,
+  UserCheck,
+  Repeat,
+  Wallet,
+  Globe,
+  Smartphone,
 } from "lucide-react";
 
 export default function AdminPage() {
   const { user, loading } = useAuth();
 
   const [usersList, setUsersList] = useState<UserProfile[]>([]);
+  const [historyRecords, setHistoryRecords] = useState<LocalHistoryRecord[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [sysStatus, setSysStatus] = useState<any>(null);
   const [loadingStatus, setLoadingStatus] = useState(false);
+  const [activityEvents, setActivityEvents] = useState<VisitorActivityEvent[]>([]);
+  const [activityStorageMode, setActivityStorageMode] = useState<"redis" | "memory" | null>(null);
+  const [loadingActivity, setLoadingActivity] = useState(false);
+  const [activityFilter, setActivityFilter] = useState<"all" | "guests" | "conversions">("all");
 
   const isAdminAuthorized = user && user.email.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+
+  const fetchVisitorActivity = async () => {
+    if (!user?.email) return;
+    setLoadingActivity(true);
+    try {
+      const res = await fetch("/api/analytics/track", {
+        headers: { "x-admin-email": user.email },
+        cache: "no-store",
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setActivityEvents(Array.isArray(data.events) ? data.events : []);
+        setActivityStorageMode(data.storageMode || "memory");
+      }
+    } catch {
+    } finally {
+      setLoadingActivity(false);
+    }
+  };
 
   useEffect(() => {
     if (isAdminAuthorized) {
       loadRegisteredUsers();
+      setHistoryRecords(collectAllLocalHistoryRecords());
       checkSystemHealth();
+      fetchVisitorActivity();
     }
   }, [user, loading, isAdminAuthorized]);
 
@@ -148,6 +190,13 @@ export default function AdminPage() {
 
   const totalPro = usersList.filter((u) => u.plan === "pro").length;
 
+  const marketingMetrics = useMemo(
+    () => computeAdminMarketingMetrics(usersList, historyRecords),
+    [usersList, historyRecords]
+  );
+
+  const formatNaira = (amount: number) => `₦${amount.toLocaleString("en-NG")}`;
+
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 font-sans">
       <header className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
@@ -199,6 +248,121 @@ export default function AdminPage() {
             </div>
           </div>
         </div>
+
+        {/* Marketing & Growth Metrics */}
+        <section className="space-y-3">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-extrabold font-nunito text-slate-900 flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-[#0B6FFB]" />
+                <span>Marketing &amp; Growth Metrics</span>
+              </h2>
+              <p className="text-xs text-slate-500">
+                Computed live from registered accounts and local export records (privacy-safe — no media filenames or content).
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                loadRegisteredUsers();
+                setHistoryRecords(collectAllLocalHistoryRecords());
+              }}
+              className="self-start sm:self-auto text-xs font-bold inline-flex items-center gap-1.5 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+            >
+              <RefreshCw className="w-3.5 h-3.5" /> Recalculate
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {/* 1. Weekly Successful Local Exports per Active User */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Weekly Exports / Active User
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-[#0B6FFB] flex items-center justify-center shrink-0">
+                  <Repeat className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-3xl font-extrabold text-slate-950 font-nunito">
+                {marketingMetrics.weeklyExportsPerActiveUser}
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {marketingMetrics.weeklySuccessfulExports} successful export
+                {marketingMetrics.weeklySuccessfulExports === 1 ? "" : "s"} across{" "}
+                {marketingMetrics.weeklyActiveUsers} active user
+                {marketingMetrics.weeklyActiveUsers === 1 ? "" : "s"} (last 7d)
+              </p>
+            </div>
+
+            {/* 2. Activation Rate */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Activation Rate
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                  <UserCheck className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-3xl font-extrabold text-emerald-700 font-nunito">
+                {marketingMetrics.activationRatePercent}%
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {marketingMetrics.activatedUsersCount} of {marketingMetrics.totalAccounts} accounts completed ≥1 export
+              </p>
+            </div>
+
+            {/* 3. Free-to-Pro Conversion Rate */}
+            <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  Free-to-Pro Conversion
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+                  <TrendingUp className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-3xl font-extrabold text-[#0B6FFB] font-nunito">
+                {marketingMetrics.freeToProRatePercent}%
+              </p>
+              <p className="text-[11px] text-slate-500">
+                {marketingMetrics.proUsersCount} Pro out of {marketingMetrics.eligibleUsersForConversion} customer account
+                {marketingMetrics.eligibleUsersForConversion === 1 ? "" : "s"}
+              </p>
+            </div>
+
+            {/* 4. MRR, Net Revenue Retention & Monthly Churn */}
+            <div className="bg-slate-950 text-white p-5 rounded-2xl border border-slate-800 shadow-sm space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  MRR · NRR · Monthly Churn
+                </span>
+                <div className="w-8 h-8 rounded-xl bg-[#0B6FFB]/20 text-[#38BDF8] flex items-center justify-center shrink-0">
+                  <Wallet className="w-4 h-4" />
+                </div>
+              </div>
+              <p className="text-3xl font-extrabold font-nunito text-white">
+                {formatNaira(marketingMetrics.mrrNgn)}
+                <span className="text-xs font-medium text-slate-400 ml-1">/ mo</span>
+              </p>
+              <div className="flex items-center justify-between pt-1.5 border-t border-slate-800 text-[11px] font-mono">
+                <span className="text-emerald-400 font-bold">
+                  NRR: {marketingMetrics.nrrPercent}%
+                </span>
+                <span
+                  className={
+                    marketingMetrics.monthlyChurnPercent > 5
+                      ? "text-red-400 font-bold"
+                      : "text-slate-300 font-bold"
+                  }
+                >
+                  Churn: {marketingMetrics.monthlyChurnPercent}%
+                </span>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between mb-4">
@@ -318,6 +482,160 @@ export default function AdminPage() {
                     </td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Admin-Only Guest & Conversion Activity Feed */}
+        <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+              <div className="flex items-center gap-2.5 flex-wrap">
+                <h2 className="text-lg font-bold font-nunito flex items-center gap-2">
+                  <Globe className="w-5 h-5 text-[#0B6FFB]" />
+                  Live Guest &amp; Conversion Activity
+                </h2>
+                {activityStorageMode && (
+                  <span
+                    className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
+                      activityStorageMode === "redis"
+                        ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+                        : "bg-amber-50 text-amber-800 border border-amber-200"
+                    }`}
+                  >
+                    {activityStorageMode === "redis" ? "Redis Persistent" : "In-Memory Mode"}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Tracks anonymous guests &amp; signed-in users: visitor ID, email (if signed in), format/preset converted, approximate location, device, and UTM campaign source.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {(["all", "guests", "conversions"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setActivityFilter(tab)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                    activityFilter === tab
+                      ? "bg-slate-900 text-white"
+                      : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                  }`}
+                >
+                  {tab === "all" ? "All" : tab === "guests" ? "Guests Only" : "Conversions"}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={fetchVisitorActivity}
+                disabled={loadingActivity}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingActivity ? "animate-spin" : ""}`} />
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          {activityStorageMode === "memory" && (
+            <div className="px-6 py-3 bg-amber-50/70 border-b border-amber-200/70 text-xs text-amber-900">
+              <strong>Note:</strong> Running in temporary server memory. Connect <strong>Upstash Redis</strong> in Vercel Marketplace (sets <code className="font-mono bg-amber-100 px-1 rounded">UPSTASH_REDIS_REST_URL</code> &amp; <code className="font-mono bg-amber-100 px-1 rounded">UPSTASH_REDIS_REST_TOKEN</code>) to keep visitor logs permanently across all Vercel serverless instances.
+            </div>
+          )}
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="py-3.5 px-5">Visitor / Email</th>
+                  <th className="py-3.5 px-4">Activity / Converted</th>
+                  <th className="py-3.5 px-4">Location</th>
+                  <th className="py-3.5 px-4">Device</th>
+                  <th className="py-3.5 px-4">Source (UTM)</th>
+                  <th className="py-3.5 px-5 text-right">Time</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-200">
+                {activityEvents
+                  .filter((ev) => {
+                    if (activityFilter === "guests") return ev.isGuest;
+                    if (activityFilter === "conversions") return ev.eventType === "conversion";
+                    return true;
+                  })
+                  .map((ev) => (
+                    <tr key={ev.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="py-3.5 px-5">
+                        {ev.email ? (
+                          <div>
+                            <p className="font-semibold text-slate-950">{ev.email}</p>
+                            <p className="text-[11px] font-mono text-slate-400">{ev.visitorId}</p>
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-slate-100 text-slate-800 font-mono text-[11px] font-semibold">
+                              {ev.visitorId}
+                            </span>
+                            <p className="text-[11px] text-slate-400 mt-0.5">Guest (no login)</p>
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        {ev.eventType === "conversion" ? (
+                          <div>
+                            <span className="inline-flex items-center px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-mono text-[11px] font-semibold">
+                              {ev.inputFormat || "MEDIA"} → {ev.outputFormat || "MP4"}
+                            </span>
+                            <p className="text-[11px] text-slate-500 mt-0.5">
+                              {ev.presetName || "Custom"}
+                              {ev.originalSizeMb && ev.outputSizeMb
+                                ? ` • ${ev.originalSizeMb} MB → ${ev.outputSizeMb} MB`
+                                : ""}
+                            </p>
+                          </div>
+                        ) : (
+                          <span className="text-slate-700 font-medium">
+                            Visited <code className="font-mono text-[11px] bg-slate-100 px-1.5 py-0.5 rounded">{ev.path}</code>
+                          </span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <p className="font-medium text-slate-800">{ev.location}</p>
+                        <p className="text-[11px] text-slate-400">{ev.timezone}</p>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">
+                        <span className="inline-flex items-center gap-1">
+                          <Smartphone className="w-3.5 h-3.5 text-slate-400" />
+                          {ev.os} • {ev.browser}
+                        </span>
+                        <p className="text-[11px] text-slate-400">{ev.deviceType}</p>
+                      </td>
+                      <td className="py-3.5 px-4 text-slate-600">
+                        {ev.utmSource ? (
+                          <span className="inline-flex items-center px-2 py-0.5 rounded bg-blue-50 text-[#0B6FFB] font-medium text-[11px]">
+                            {ev.utmSource}
+                            {ev.utmCampaign ? ` / ${ev.utmCampaign}` : ""}
+                          </span>
+                        ) : ev.referrer ? (
+                          <span className="font-mono text-[11px] text-slate-500">{ev.referrer}</span>
+                        ) : (
+                          <span className="text-slate-400">Direct</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-5 text-right font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                        {new Date(ev.timestamp).toLocaleString()}
+                      </td>
+                    </tr>
+                  ))}
+                {activityEvents.length === 0 && (
+                  <tr>
+                    <td colSpan={6} className="py-8 text-center text-slate-400">
+                      No live visitor events recorded yet. Visits and conversions will appear here automatically.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>

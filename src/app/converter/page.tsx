@@ -25,6 +25,7 @@ import { UpgradePromptBanner } from '@/components/UpgradePromptBanner';
 import { validateTargetSizeOutput } from '@/lib/ffmpeg/bitrateBudget';
 import { generateOutputFilename, isDuplicateJob } from '@/lib/ffmpeg/filenamePattern';
 import { recordLocalBenchmark } from '@/lib/ffmpeg/changes';
+import { trackVisitorEvent } from '@/lib/analytics/visitorTracker';
 import {
   checkBatchLimitEntitlement,
   FREE_TIER_LIMITS,
@@ -1183,6 +1184,17 @@ export default function ConverterPage() {
           targetSizeMb: completedJob.options.targetSizeMb,
           timestamp: Date.now(),
         }, user?.uid);
+        trackVisitorEvent({
+          eventType: 'conversion',
+          path: '/converter',
+          email: user?.email || null,
+          inputFormat: completedJob.file.format || completedJob.file.name.split('.').pop()?.toUpperCase(),
+          outputFormat: completedJob.options.outputFormat?.toUpperCase(),
+          presetName: selectedPreset.name,
+          conversionStatus: 'completed',
+          originalSizeBytes: completedJob.file.sizeBytes,
+          outputSizeBytes: completedJob.outputSizeBytes || 0,
+        });
         refreshHistory();
         return;
       }
@@ -1366,6 +1378,17 @@ export default function ConverterPage() {
         targetSizeMb: completedJob.options.targetSizeMb,
         timestamp: Date.now(),
       }, user?.uid);
+      trackVisitorEvent({
+        eventType: 'conversion',
+        path: '/converter',
+        email: user?.email || null,
+        inputFormat: completedJob.file.format || completedJob.file.name.split('.').pop()?.toUpperCase(),
+        outputFormat: completedJob.options.outputFormat?.toUpperCase(),
+        presetName: selectedPreset.name,
+        conversionStatus: 'completed',
+        originalSizeBytes: completedJob.file.sizeBytes,
+        outputSizeBytes: completedJob.outputSizeBytes || 0,
+      });
       refreshHistory();
     } catch (err: any) {
       if (err.name === 'AbortError' || controller.signal.aborted) {
