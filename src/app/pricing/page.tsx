@@ -60,21 +60,21 @@ export default function PricingPage() {
   return (
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 font-sans">
       <header className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
           {!authLoading && !user ? (
-            <Link href="/" className="flex items-center gap-2 group">
-              <Logo size={32} priority />
+            <Link href="/" className="flex items-center gap-2 group shrink-0">
+              <Logo size={28} priority />
             </Link>
           ) : (
             <div />
           )}
-          <Link href="/dashboard" className="text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1">
+          <Link href="/dashboard" className="text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 flex items-center gap-1 whitespace-nowrap">
             <ArrowLeft className="w-4 h-4" /> Dashboard
           </Link>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-16">
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <div className="text-center max-w-2xl mx-auto mb-16">
           <h1 className="text-4xl md:text-5xl font-extrabold font-nunito text-slate-950 mb-4">
             Fair, Creator-First Pricing

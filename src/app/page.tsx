@@ -8,7 +8,7 @@ import { BLOG_POSTS } from "@/lib/blog/posts";
 import {
   Zap, ChevronRight, Shield, Cpu, Download, Film,
   Sliders, Lock, Globe, HardDrive, Check,
-  ArrowRight, FileVideo, Layers, Play, Calendar, Clock
+  ArrowRight, FileVideo, Layers, Play, Calendar, Clock, Menu, X
 } from "lucide-react";
 
 const NAV_LINKS = [
@@ -105,6 +105,7 @@ const PLANS = [
 export default function HomePage() {
   const { user } = useAuth();
   const [scrolled, setScrolled] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [activeDemoTab, setActiveDemoTab] = useState<"queue" | "terminal">("queue");
 
   useEffect(() => {
@@ -123,8 +124,8 @@ export default function HomePage() {
             : "bg-[#FAF9F6]/90 border-b border-slate-200/60"
         }`}
       >
-        <div className="max-w-7xl mx-auto px-6 md:px-12 h-16 flex items-center justify-between">
-          <Link href={user ? '/dashboard' : '/'} className="flex items-center gap-2 group" title={user ? 'Vimora Dashboard' : 'Vimora Home'}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-12 h-16 flex items-center justify-between gap-2">
+          <Link href={user ? '/dashboard' : '/'} className="flex items-center gap-2 group shrink-0" title={user ? 'Vimora Dashboard' : 'Vimora Home'}>
             <Logo size={28} priority />
           </Link>
 
@@ -136,30 +137,74 @@ export default function HomePage() {
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 sm:gap-3">
             {user ? (
               <Link
                 href="/converter"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3.5 py-2 rounded-md hover:bg-slate-100 transition-colors"
+                className="hidden sm:inline-flex text-xs font-semibold text-slate-700 hover:text-slate-900 px-3.5 py-2 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap"
               >
                 Launch App
               </Link>
             ) : (
               <Link
                 href="/login"
-                className="text-xs font-semibold text-slate-700 hover:text-slate-900 px-3.5 py-2 rounded-md hover:bg-slate-100 transition-colors"
+                className="hidden sm:inline-flex text-xs font-semibold text-slate-700 hover:text-slate-900 px-3.5 py-2 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap"
               >
                 Sign In
               </Link>
             )}
             <Link
               href="/download"
-              className="inline-flex items-center gap-1.5 bg-slate-950 text-white text-xs font-bold px-4 py-2 rounded-md hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 bg-slate-950 text-white text-xs font-bold px-3.5 sm:px-4 py-2 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap"
             >
               Download
             </Link>
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen((prev) => !prev)}
+              className="md:hidden p-2 rounded-md text-slate-700 hover:bg-slate-100 transition-colors"
+              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
           </div>
         </div>
+
+        {/* Mobile Navigation Menu */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-white border-t border-slate-200 px-4 py-4 space-y-1">
+            {NAV_LINKS.map((l) => (
+              <a
+                key={l.label}
+                href={l.href}
+                onClick={() => setMobileMenuOpen(false)}
+                className="block px-3 py-2.5 rounded-md text-sm font-semibold text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+              >
+                {l.label}
+              </a>
+            ))}
+            <div className="pt-2 border-t border-slate-100">
+              {user ? (
+                <Link
+                  href="/converter"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-bold text-[#0B6FFB] hover:bg-slate-50"
+                >
+                  Launch App
+                </Link>
+              ) : (
+                <Link
+                  href="/login"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2.5 rounded-md text-sm font-bold text-slate-900 hover:bg-slate-50"
+                >
+                  Sign In
+                </Link>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
       {/* Hero Section */}
@@ -213,16 +258,16 @@ export default function HomePage() {
         {/* Live Product Demo Preview Mockup */}
         <div className="mt-16 text-left border border-slate-200 rounded-xl bg-white shadow-xs overflow-hidden">
           {/* Mock Window Top Bar */}
-          <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-              <span className="w-2.5 h-2.5 rounded-full bg-slate-300" />
-              <span className="ml-2 font-mono text-[11px] text-slate-600 font-medium">
+          <div className="bg-slate-50 border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-slate-300 shrink-0" />
+              <span className="ml-1 sm:ml-2 font-mono text-[11px] text-slate-600 font-medium truncate">
                 Vimora Workstation v1.0 — Local Hardware Pipeline
               </span>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 shrink-0">
               <span className="font-mono text-[10px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                 NVENC Active
               </span>
@@ -233,8 +278,8 @@ export default function HomePage() {
           </div>
 
           {/* Mock App Body */}
-          <div className="p-6">
-            <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <div className="p-4 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100 mb-4">
               <div>
                 <p className="text-xs font-bold text-slate-900">Active Transcoding Queue</p>
                 <p className="text-[11px] text-slate-500">3 jobs in progress • Hardware acceleration enabled</p>
@@ -269,20 +314,20 @@ export default function HomePage() {
               <div className="space-y-3 font-mono text-xs">
                 {/* Job 1 */}
                 <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded bg-blue-50 border border-blue-200 text-[#0B6FFB] flex items-center justify-center font-bold text-[10px]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 shrink-0 rounded bg-blue-50 border border-blue-200 text-[#0B6FFB] flex items-center justify-center font-bold text-[10px]">
                       MOV
                     </div>
-                    <div>
-                      <p className="text-slate-900 font-bold font-sans">A-Roll_Interview_4K.mov</p>
+                    <div className="min-w-0">
+                      <p className="text-slate-900 font-bold font-sans truncate">A-Roll_Interview_4K.mov</p>
                       <p className="text-[10px] text-slate-500">3840x2160 • ProRes 422 • 4.2 GB</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">
                       H.265 NVENC
                     </span>
-                    <div className="w-32">
+                    <div className="w-full sm:w-32">
                       <div className="flex justify-between text-[10px] text-slate-500 mb-1">
                         <span>Done</span>
                         <span className="text-emerald-600 font-bold">100%</span>
@@ -297,20 +342,20 @@ export default function HomePage() {
 
                 {/* Job 2 */}
                 <div className="border border-slate-200 rounded-lg p-3 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center font-bold text-[10px]">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-8 h-8 shrink-0 rounded bg-purple-50 border border-purple-200 text-purple-700 flex items-center justify-center font-bold text-[10px]">
                       MP4
                     </div>
-                    <div>
-                      <p className="text-slate-900 font-bold font-sans">Podcast_Episode_108_Master.wav</p>
+                    <div className="min-w-0">
+                      <p className="text-slate-900 font-bold font-sans truncate">Podcast_Episode_108_Master.wav</p>
                       <p className="text-[10px] text-slate-500">48 kHz • 24-bit PCM • 820 MB</p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-4">
+                  <div className="flex flex-wrap items-center gap-3 sm:gap-4">
                     <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-800">
                       AAC 320k + LUFS -14
                     </span>
-                    <div className="w-32">
+                    <div className="w-full sm:w-32">
                       <div className="flex justify-between text-[10px] text-slate-500 mb-1">
                         <span>Encoding</span>
                         <span className="text-[#0B6FFB] font-bold">78%</span>

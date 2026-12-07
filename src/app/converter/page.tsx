@@ -1481,26 +1481,26 @@ export default function ConverterPage() {
     <div className="min-h-screen bg-[#FAF9F6] text-slate-900 font-sans pb-16">
       {/* Top Bar */}
       <header className="bg-white/80 backdrop-blur-md border-b border-slate-200 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-4 sm:gap-6 h-full">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 sm:gap-6 h-full min-w-0">
             {!loading && !user && (
               <Link href="/" className="flex items-center gap-2 group shrink-0">
-                <Logo size={30} priority />
+                <Logo size={28} priority />
               </Link>
             )}
 
             {/* Navigation Tabs */}
-            <div className="flex items-center gap-4 sm:gap-6 h-full">
+            <div className="flex items-center gap-3 sm:gap-6 h-full">
               <button
                 type="button"
                 onClick={() => setActiveTab('workspace')}
-                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px ${
+                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
                   activeTab === 'workspace'
                     ? 'border-[#0B6FFB] text-[#0B6FFB]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <Sliders className={`w-3.5 h-3.5 ${activeTab === 'workspace' ? 'text-[#0B6FFB]' : 'text-slate-400'}`} />
+                <Sliders className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'workspace' ? 'text-[#0B6FFB]' : 'text-slate-400'}`} />
                 <span>Converter</span>
                 {jobs.length > 0 && (
                   <span className="w-4 h-4 rounded-full bg-[#0B6FFB] text-white text-[10px] flex items-center justify-center font-bold">
@@ -1512,14 +1512,15 @@ export default function ConverterPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab('history')}
-                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px ${
+                className={`flex items-center gap-1.5 sm:gap-2 h-full border-b-2 px-1 text-xs sm:text-sm font-bold transition-all cursor-pointer -mb-px whitespace-nowrap ${
                   activeTab === 'history'
                     ? 'border-[#0B6FFB] text-[#0B6FFB]'
                     : 'border-transparent text-slate-500 hover:text-slate-900'
                 }`}
               >
-                <History className={`w-3.5 h-3.5 ${activeTab === 'history' ? 'text-[#0B6FFB]' : 'text-slate-400'}`} />
-                <span>Conversion History</span>
+                <History className={`w-3.5 h-3.5 shrink-0 ${activeTab === 'history' ? 'text-[#0B6FFB]' : 'text-slate-400'}`} />
+                <span className="sm:hidden">History</span>
+                <span className="hidden sm:inline">Conversion History</span>
                 {history.length > 0 && (
                   <span className="px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold">
                     {history.length}
@@ -1529,18 +1530,41 @@ export default function ConverterPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-3 sm:gap-4">
-            <Link
-              href="/dashboard"
-              className="text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
-            >
-              Dashboard
-            </Link>
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            {user ? (
+              <Link
+                href="/dashboard"
+                className="text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors whitespace-nowrap"
+              >
+                Dashboard
+              </Link>
+            ) : !loading ? (
+              <>
+                <Link
+                  href="/presets"
+                  className="hidden sm:inline text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Presets
+                </Link>
+                <Link
+                  href="/settings"
+                  className="hidden sm:inline text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
+                >
+                  Settings
+                </Link>
+                <Link
+                  href="/login"
+                  className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  Sign In
+                </Link>
+              </>
+            ) : null}
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-6 pt-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 pt-4 sm:pt-6 space-y-6">
         {activeTab === 'workspace' ? (
           <>
             {/* Local Privacy & Hardware Status Strip */}
