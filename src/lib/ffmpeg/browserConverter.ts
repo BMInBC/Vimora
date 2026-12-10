@@ -197,7 +197,7 @@ export async function convertBrowserMedia(
       durationSeconds,
     });
 
-    // Strip flags not needed/supported by ffmpeg.wasm exec
+    // Strip flags not needed/supported by ffmpeg.wasm exec and tune for fast mobile/browser CPU encoding
     const args: string[] = [];
     for (let i = 0; i < rawArgs.length; i++) {
       if (rawArgs[i] === "-progress") {
@@ -205,6 +205,24 @@ export async function convertBrowserMedia(
         continue;
       }
       if (rawArgs[i] === "-nostats") continue;
+
+      // Speedup 1: switch x264 -preset medium -> ultrafast (~4x-5x faster on single-threaded mobile WASM)
+      if (rawArgs[i] === "-preset" && i + 1 < rawArgs.length) {
+        args.push("-preset", "ultrafast");
+        i += 1;
+        continue;
+      }
+
+      // Speedup 2: use fast_bilinear scaling & lighter blur in browser WASM (keeps desktop Lanczos intact)
+      if ((rawArgs[i] === "-vf" || rawArgs[i] === "-filter_complex") && i + 1 < rawArgs.length) {
+        const tunedFilter = rawArgs[i + 1]
+          .replace(/flags=lanczos\+accurate_rnd/g, "flags=fast_bilinear")
+          .replace(/boxblur=25:5/g, "boxblur=12:2");
+        args.push(rawArgs[i], tunedFilter);
+        i += 1;
+        continue;
+      }
+
       args.push(rawArgs[i]);
     }
 
