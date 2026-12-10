@@ -25,6 +25,7 @@ import { UpgradePromptBanner } from '@/components/UpgradePromptBanner';
 import { validateTargetSizeOutput } from '@/lib/ffmpeg/bitrateBudget';
 import { generateOutputFilename, isDuplicateJob } from '@/lib/ffmpeg/filenamePattern';
 import { recordLocalBenchmark } from '@/lib/ffmpeg/changes';
+import { convertBrowserMedia, shouldUseBrowserWasm } from '@/lib/ffmpeg/browserConverter';
 import { trackVisitorEvent } from '@/lib/analytics/visitorTracker';
 import {
   checkBatchLimitEntitlement,
@@ -1199,6 +1200,103 @@ export default function ConverterPage() {
         return;
       }
 
+      // ── Hosted Web Mode: 100% Client-Side FFmpeg WebAssembly (zero server uploads, no 4.5 MB Vercel limit) ──
+      if (rawFile && shouldUseBrowserWasm()) {
+        const wasmFileName = generateOutputFilename({
+          originalFileName: job.file.name,
+          outputFormat: job.options.outputFormat,
+          preset: selectedPreset,
+          resolution: job.options.resolution || selectedPreset.resolution,
+          pattern: getAppSettings().filenamePattern,
+        });
+
+        const wasmStartMs = Date.now();
+        const wasmResult = await convertBrowserMedia({
+          file: rawFile,
+          outputFileName: wasmFileName,
+          options: job.options,
+          durationSeconds: job.file.durationSeconds,
+          sourceWidth: job.file.width,
+          sourceHeight: job.file.height,
+          sourceFps: job.file.fps,
+          hasAudio: job.file.hasAudio,
+          signal: controller.signal,
+          onProgress: (percent, speed) => {
+            setJobs((prev) =>
+              prev.map((j) =>
+                j.id === jobId
+                  ? { ...j, status: 'converting', progress: { percent, speed } }
+                  : j
+              )
+            );
+          },
+        });
+
+        const wasmSizeValidation =
+          job.options.targetSizeMb && job.options.targetSizeMb > 0 && wasmResult.outputSizeBytes > 0
+            ? validateTargetSizeOutput(wasmResult.outputSizeBytes, job.options.targetSizeMb)
+            : undefined;
+
+        const completedWasmJob: ConversionJob = {
+          ...job,
+          status: 'completed',
+          progress: { percent: 100 },
+          outputPath: wasmResult.outputFileName,
+          outputSizeBytes: wasmResult.outputSizeBytes,
+          bytesSaved:
+            wasmResult.outputSizeBytes > 0
+              ? Math.max(0, job.file.sizeBytes - wasmResult.outputSizeBytes)
+              : 0,
+          sizeValidation: wasmSizeValidation,
+          downloadUrl: wasmResult.downloadUrl,
+          completedAt: Date.now(),
+          encoderUsed: wasmResult.encoderUsed,
+          isGpuAccelerated: false,
+        };
+
+        setJobs((prev) => prev.map((j) => (j.id === jobId ? completedWasmJob : j)));
+        markFirstConversionCompleted();
+        const elapsedSec = Math.max(0.5, (Date.now() - wasmStartMs) / 1000);
+        if (job.file.durationSeconds && job.file.durationSeconds > 0) {
+          recordLocalBenchmark(false, job.file.durationSeconds / elapsedSec);
+        }
+
+        addLocalHistoryRecord(
+          {
+            id: completedWasmJob.id,
+            userId: user?.uid,
+            originalFileName: completedWasmJob.file.name,
+            originalSizeBytes: completedWasmJob.file.sizeBytes,
+            outputFormat: completedWasmJob.options.outputFormat,
+            outputSizeBytes: completedWasmJob.outputSizeBytes || 0,
+            bytesSaved: completedWasmJob.bytesSaved || 0,
+            outputPath: completedWasmJob.outputPath || '',
+            presetUsed: selectedPreset.name,
+            presetId: selectedPreset.id,
+            encoderUsed: wasmResult.encoderUsed,
+            isGpuAccelerated: false,
+            status: 'completed',
+            durationSeconds: Math.round(job.file.durationSeconds || 5),
+            targetSizeMb: completedWasmJob.options.targetSizeMb,
+            timestamp: Date.now(),
+          },
+          user?.uid
+        );
+        trackVisitorEvent({
+          eventType: 'conversion',
+          path: '/converter',
+          email: user?.email || null,
+          inputFormat: completedWasmJob.file.format || completedWasmJob.file.name.split('.').pop()?.toUpperCase(),
+          outputFormat: completedWasmJob.options.outputFormat?.toUpperCase(),
+          presetName: selectedPreset.name,
+          conversionStatus: 'completed',
+          originalSizeBytes: completedWasmJob.file.sizeBytes,
+          outputSizeBytes: completedWasmJob.outputSizeBytes || 0,
+        });
+        refreshHistory();
+        return;
+      }
+
       let res: Response;
 
       if (rawFile) {
@@ -2304,7 +2402,7 @@ export default function ConverterPage() {
                           {job.downloadUrl && (
                             <a
                               href={job.downloadUrl}
-                              download
+                              download={job.outputPath ? job.outputPath.split(/[/\\]/).pop() : undefined}
                               className="inline-flex items-center gap-1.5 bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold px-3.5 py-1.5 rounded-xl transition-all shadow-sm"
                             >
                               <Download className="w-3.5 h-3.5 text-[#0BB3FA]" />
@@ -2312,7 +2410,7 @@ export default function ConverterPage() {
                             </a>
                           )}
 
-                          {job.outputPath && (
+                          {job.outputPath && !job.downloadUrl?.startsWith('blob:') && (
                             <button
                               onClick={() => revealFolder(job.outputPath)}
                               className="p-1.5 text-slate-500 hover:text-slate-900 rounded-lg hover:bg-slate-100"
