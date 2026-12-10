@@ -84,6 +84,14 @@ const ERROR_PATTERNS: ErrorPattern[] = [
   },
   {
     code: 'invalid_destination',
+    test: (m) => /413|payload too large|upload limit|body exceeded|function_payload_too_large/i.test(m),
+    title: 'File exceeds Web Converter limit (4.5 MB)',
+    explanation: 'The hosted web server on Vercel caps uploads at 4.5 MB per file.',
+    likelyCause: 'Vercel serverless functions block files larger than 4.5 MB (and do not include a local desktop GPU/FFmpeg runtime).',
+    recommendedAction: 'Download the Vimora Desktop app (/download) for unlimited offline conversions of large files on your PC.',
+  },
+  {
+    code: 'invalid_destination',
     test: (m) => /invalid argument|invalid filename|filename too long|enametoolong|einval/i.test(m),
     title: 'Invalid output filename or path',
     explanation: 'The output file path contains unsupported characters or exceeds OS length limits.',
