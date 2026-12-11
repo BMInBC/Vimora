@@ -368,6 +368,32 @@ export async function POST(req: NextRequest) {
             }
           } else {
             finalResult = await runFfmpegPass(args, 1, 99);
+            if (
+              !aborted &&
+              finalResult.code !== 0 &&
+              !options.strictTwoPass &&
+              /nvenc|cuda|qsv|amf|videotoolbox|cannot load.*dll|no capable devices found|driver does not support/i.test(
+                finalResult.lastStderr || ''
+              )
+            ) {
+              // Automatic safe CPU fallback when the GPU driver rejects the hardware encoder
+              if (outputPath && fs.existsSync(outputPath)) {
+                try { fs.unlinkSync(outputPath); } catch {}
+              }
+              sendLine({
+                type: 'stage',
+                stage: 'encoding',
+                message: 'GPU encoder unavailable — switching automatically to CPU (libx264)...',
+              });
+              const cpuRawArgs = buildSafeFfmpegArgs({
+                inputPath,
+                outputPath,
+                options,
+                enableGpu: false,
+                durationSeconds: clientDurationSeconds,
+              });
+              finalResult = await runFfmpegPass(insertProgress(cpuRawArgs), 1, 99, 'CPU');
+            }
           }
 
           if (aborted) return;

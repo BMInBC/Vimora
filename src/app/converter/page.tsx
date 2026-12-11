@@ -1075,7 +1075,9 @@ export default function ConverterPage() {
             );
           };
 
+        let usedGpuForJob = gpuEnabled;
         if (useTwoPass) {
+          usedGpuForJob = false;
           const isWin = inputPath.includes('\\') || /^[a-zA-Z]:/.test(inputPath);
           const nullTarget = isWin ? 'NUL' : '/dev/null';
           const passLogPrefix = `${normalizedDir}/${baseName}_${job.id}_2pass`;
@@ -1114,25 +1116,50 @@ export default function ConverterPage() {
             onProgress: makeProgressHandler(45, 100, 'Pass 2/2'),
           });
         } else {
-          const rawArgs = buildSafeFfmpegArgs({
-            inputPath,
-            outputPath,
-            options: job.options,
-            gpuCaps: gpuCaps || undefined,
-            enableGpu: gpuEnabled,
-            durationSeconds: job.file.durationSeconds,
-          });
-          const outIdx = rawArgs.length - 1;
-          const ffmpegArgs = [...rawArgs.slice(0, outIdx), '-progress', 'pipe:1', rawArgs[outIdx]];
+          const buildDesktopArgs = (enableGpuFlag: boolean) => {
+            const rawArgs = buildSafeFfmpegArgs({
+              inputPath,
+              outputPath,
+              options: job.options,
+              gpuCaps: gpuCaps || undefined,
+              enableGpu: enableGpuFlag,
+              durationSeconds: job.file.durationSeconds,
+            });
+            const outIdx = rawArgs.length - 1;
+            return [...rawArgs.slice(0, outIdx), '-progress', 'pipe:1', rawArgs[outIdx]];
+          };
 
-          await convertDesktopMedia({
-            jobId: job.id,
-            inputPath,
-            outputPath,
-            args: ffmpegArgs,
-            durationSeconds: job.file.durationSeconds,
-            onProgress: makeProgressHandler(0, 100),
-          });
+          try {
+            await convertDesktopMedia({
+              jobId: job.id,
+              inputPath,
+              outputPath,
+              args: buildDesktopArgs(gpuEnabled),
+              durationSeconds: job.file.durationSeconds,
+              onProgress: makeProgressHandler(0, 100),
+            });
+          } catch (desktopErr) {
+            const errMsg = desktopErr instanceof Error ? desktopErr.message : String(desktopErr || '');
+            const isGpuReject =
+              gpuEnabled &&
+              !controller.signal.aborted &&
+              /nvenc|cuda|qsv|amf|videotoolbox|cannot load.*dll|no capable devices found|driver does not support/i.test(
+                errMsg
+              );
+            if (!isGpuReject) {
+              throw desktopErr;
+            }
+            // Automatic safe CPU fallback when the GPU driver rejects the hardware encoder
+            usedGpuForJob = false;
+            await convertDesktopMedia({
+              jobId: job.id,
+              inputPath,
+              outputPath,
+              args: buildDesktopArgs(false),
+              durationSeconds: job.file.durationSeconds,
+              onProgress: makeProgressHandler(0, 100, 'CPU'),
+            });
+          }
         }
 
         const realOutputBytes = await getDesktopFileSize(outputPath);
@@ -1156,8 +1183,8 @@ export default function ConverterPage() {
           sizeValidation,
           downloadUrl: undefined,
           completedAt: Date.now(),
-          encoderUsed: gpuEnabled && gpuCaps?.hasGpu ? gpuCaps.supportedVideoEncoders[0] : 'libx264',
-          isGpuAccelerated: gpuEnabled,
+          encoderUsed: usedGpuForJob && gpuCaps?.hasGpu ? gpuCaps.supportedVideoEncoders[0] : 'libx264',
+          isGpuAccelerated: usedGpuForJob,
         };
 
         setJobs((prev) => prev.map((j) => (j.id === jobId ? completedJob : j)));
